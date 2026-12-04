@@ -3,7 +3,8 @@ import { setRequestLocale } from 'next-intl/server';
 import { LegalDocumentPage } from '@/components/LegalDocumentPage';
 
 export const metadata: Metadata = {
-  title: 'Refund Policy | SA AI',
+  title: 'Free Service Notice | SA AI',
+  description: 'SA AI is 100% free with no paid subscriptions or billing.',
 };
 
 export default async function LocaleRefundsPage({

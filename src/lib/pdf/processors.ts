@@ -71,7 +71,6 @@ export interface ToolOptions {
   // Compression / OCR
   compressionMode?: 'standard' | 'rasterize';
   ocrLanguage?: string;
-  applyFreemiumWatermark?: boolean;
   onProgress?: (pct: number, status?: string) => void;
 }
 
@@ -227,51 +226,12 @@ export async function inspectPdfMetadata(file: File): Promise<PdfMetadataInfo> {
   };
 }
 
-export async function stampSaAiWatermark(pdfBytes: Uint8Array): Promise<Uint8Array> {
-  const doc = await PDFDocument.load(pdfBytes, { ignoreEncryption: true });
-  const font = await doc.embedFont(StandardFonts.HelveticaBold);
-  const label = 'SA AI';
-  const fontSize = 9.5;
-  const textWidth = font.widthOfTextAtSize(label, fontSize);
-
-  for (const page of doc.getPages()) {
-    const { width } = page.getSize();
-    page.drawText(label, {
-      x: Math.max(16, width / 2 - textWidth / 2),
-      y: 14,
-      size: fontSize,
-      font,
-      color: rgb(0.45, 0.5, 0.58),
-      opacity: 0.38,
-    });
-  }
-
-  return doc.save({ useObjectStreams: true });
-}
-
 export async function processTool(
   toolId: string,
   files: File[],
   options: ToolOptions = {}
 ): Promise<ProcessedResult> {
-  const result = await runToolCore(toolId, files, options);
-  if (
-    options.applyFreemiumWatermark &&
-    result.mimeType === 'application/pdf' &&
-    toolId !== 'encrypt-pdf'
-  ) {
-    try {
-      const raw = new Uint8Array(await result.blob.arrayBuffer());
-      const stamped = await stampSaAiWatermark(raw);
-      return {
-        ...result,
-        blob: bytesToBlob(stamped, 'application/pdf'),
-      };
-    } catch {
-      // Preserve output if PDF stream cannot be re-saved
-    }
-  }
-  return result;
+  return runToolCore(toolId, files, options);
 }
 
 async function runToolCore(
@@ -1321,14 +1281,7 @@ async function runToolCore(
     }
 
     case 'encrypt-pdf': {
-      let bytes = new Uint8Array(await primary.arrayBuffer());
-      if (options.applyFreemiumWatermark) {
-        try {
-          bytes = new Uint8Array(await stampSaAiWatermark(bytes));
-        } catch {
-          // Continue encryption if source cannot be stamped beforehand
-        }
-      }
+      const bytes = new Uint8Array(await primary.arrayBuffer());
       const userPw = options.userPassword || '';
       const ownerPw = options.ownerPassword || userPw;
       if (!userPw && !ownerPw) {

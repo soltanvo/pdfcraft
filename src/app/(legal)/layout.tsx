@@ -8,7 +8,7 @@ import { AuthProvider } from '@/components/AuthProvider';
 
 export const metadata: Metadata = {
   title: 'SA AI - Legal & Compliance',
-  description: 'Terms of Service, Privacy Policy, and Refund Policy for SA AI.',
+  description: 'Terms of Service and Privacy Policy for SA AI.',
   icons: {
     icon: '/logo.png',
     shortcut: '/logo.png',

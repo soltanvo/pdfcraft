@@ -895,7 +895,7 @@
       "uploadDescription": "اسحب وأفلت ملف PDF هنا. يدعم بالكامل ملفات PDF المشفرة مع فك التشفير المحلي التلقائي.",
       "uploadSuccess": "{count} صفحة • {size} ميجابايت",
       "tsaStepTitle": "1. حدد سلطة ختم الوقت TSA الموثوقة (متوافقة مع RFC 3161)",
-      "tsaPrivacyHelp": "يتم إرسال هاشات SHA-256 فقط إلى خوادم TSA. خصوصية المستند الكاملة مضمونة.",
+      "tsaPrivacyHelp": "يتم إرسال هاشات SHA-256 فقط إلى خوادم TSA ولا يتم رفع محتوى المستند.",
       "tsaSpeedFast": "سريع",
       "tsaSpeedStable": "مستقر",
       "processButton": "توقيع ختم وقت موثوق",

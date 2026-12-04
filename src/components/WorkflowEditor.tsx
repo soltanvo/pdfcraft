@@ -24,7 +24,6 @@ import {
   Upload,
 } from 'lucide-react';
 import { processTool, type ProcessedResult } from '@/lib/pdf/processors';
-import { useAuth } from './AuthProvider';
 
 interface WorkflowStepData {
   label: string;
@@ -120,7 +119,6 @@ const TEMPLATES: {
 ];
 
 export function WorkflowEditor() {
-  const { isPaid } = useAuth();
   const [nodes, setNodes, onNodesChange] = useNodesState<WorkflowStepData>(TEMPLATES[0].nodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(TEMPLATES[0].edges);
   const [inputFile, setInputFile] = useState<File | null>(null);
@@ -201,12 +199,10 @@ export function WorkflowEditor() {
 
       for (let i = 0; i < orderedSteps.length; i++) {
         const step = orderedSteps[i];
-        const isFinalStep = i === orderedSteps.length - 1;
         setActiveStep(step.data.label);
         latestResult = await processTool(step.data.toolId, [currentFile], {
           watermarkText: 'CONFIDENTIAL',
           rotationAngle: 90,
-          applyFreemiumWatermark: isFinalStep && !isPaid,
         });
         currentFile = new File([latestResult.blob], latestResult.fileName, {
           type: latestResult.mimeType,

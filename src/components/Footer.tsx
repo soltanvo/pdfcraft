@@ -45,9 +45,6 @@ export function Footer({ locale }: { locale: string }) {
             <Link href={`/${locale}/ai`} className="hover:text-blue-600 transition-colors">
               {isArabic ? 'الذكاء الاصطناعي' : t('navigation.aiTools')}
             </Link>
-            <Link href={`/${locale}/pricing`} className="hover:text-blue-600 transition-colors">
-              {isArabic ? 'الباقات' : 'Pricing'}
-            </Link>
             <Link href={`/${locale}/workflow`} className="hover:text-blue-600 transition-colors">
               {t('navigation.workflow')}
             </Link>
@@ -57,14 +54,11 @@ export function Footer({ locale }: { locale: string }) {
             <Link href={`/${locale}/faq`} className="hover:text-blue-600 transition-colors">
               {t('navigation.faq')}
             </Link>
-            <Link href="/terms" className="hover:text-blue-600 transition-colors">
-              Terms of Service
+            <Link href={`/${locale}/terms`} className="hover:text-blue-600 transition-colors">
+              {isArabic ? 'شروط الخدمة' : 'Terms of Service'}
             </Link>
-            <Link href="/privacy" className="hover:text-blue-600 transition-colors">
-              Privacy Policy
-            </Link>
-            <Link href="/refunds" className="hover:text-blue-600 transition-colors">
-              Refund Policy
+            <Link href={`/${locale}/privacy`} className="hover:text-blue-600 transition-colors">
+              {isArabic ? 'سياسة الخصوصية' : 'Privacy Policy'}
             </Link>
           </div>
         </div>

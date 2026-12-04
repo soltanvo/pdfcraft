@@ -39,6 +39,14 @@ export default function ContactPage() {
             <p className="text-sm text-slate-600 dark:text-slate-400">
               {t('form.success.description')}
             </p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              <a
+                href="mailto:ssyyss368@gmail.com"
+                className="font-semibold text-blue-600 dark:text-blue-400 hover:underline"
+              >
+                ssyyss368@gmail.com
+              </a>
+            </p>
             <button
               type="button"
               onClick={() => {

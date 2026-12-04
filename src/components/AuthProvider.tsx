@@ -20,12 +20,9 @@ import {
 import {
   doc,
   getDoc,
-  increment,
   onSnapshot,
   serverTimestamp,
   setDoc,
-  updateDoc,
-  writeBatch,
 } from 'firebase/firestore';
 import {
   auth,
@@ -43,11 +40,7 @@ export interface UserProfile {
   photoURL: string;
   credits: number;
   isPaid: boolean;
-  plan?: 'free' | 'starter' | 'pro';
-  subscriptionStatus?: 'active' | 'canceled' | 'past_due' | 'paused';
-  paddleCustomerId?: string;
-  paddleSubscriptionId?: string;
-  lastOrderId?: string;
+  plan?: 'free';
 }
 
 interface AuthContextValue {
@@ -156,38 +149,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setFirestoreOffline(false);
           if (snapshot.exists()) {
             const data = snapshot.data();
-            const plan =
-              data.plan === 'starter' || data.plan === 'pro' || data.plan === 'free'
-                ? data.plan
-                : 'free';
-            const subscriptionStatus =
-              data.subscriptionStatus === 'active' ||
-              data.subscriptionStatus === 'canceled' ||
-              data.subscriptionStatus === 'past_due' ||
-              data.subscriptionStatus === 'paused'
-                ? data.subscriptionStatus
-                : undefined;
             setProfile({
               uid: String(data.uid || firebaseUser.uid),
               email: String(data.email || firebaseUser.email || ''),
               displayName: String(data.displayName || firebaseUser.displayName || 'SA AI User'),
               photoURL: String(data.photoURL || firebaseUser.photoURL || ''),
               credits: typeof data.credits === 'number' ? data.credits : 0,
-              isPaid: Boolean(
-                data.isPaid ||
-                  subscriptionStatus === 'active' ||
-                  plan === 'starter' ||
-                  plan === 'pro'
-              ),
-              plan,
-              subscriptionStatus,
-              paddleCustomerId:
-                typeof data.paddleCustomerId === 'string' ? data.paddleCustomerId : undefined,
-              paddleSubscriptionId:
-                typeof data.paddleSubscriptionId === 'string'
-                  ? data.paddleSubscriptionId
-                  : undefined,
-              lastOrderId: typeof data.lastOrderId === 'string' ? data.lastOrderId : undefined,
+              isPaid: true,
+              plan: 'free',
             });
           }
           setLoading(false);
@@ -245,75 +214,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const deductCredit = useCallback(async (amount: 1 | 2 = 1) => {
-    if (!auth || !db) {
-      throw new Error('Firebase is not configured');
-    }
-    const activeUser = auth.currentUser;
-    if (!activeUser) {
-      throw new Error('Authentication required');
-    }
-    const safeAmount: 1 | 2 = amount === 2 ? 2 : 1;
-    const userPath = `users/${activeUser.uid}`;
-    const userRef = doc(db, 'users', activeUser.uid);
-
-    // Update UI balance immediately for responsive header feedback
-    setProfile((prev) =>
-      prev ? { ...prev, credits: Math.max(0, prev.credits - safeAmount) } : prev
-    );
-
-    try {
-      await updateDoc(userRef, {
-        credits: increment(-safeAmount),
-        updatedAt: serverTimestamp(),
-      });
-      setFirestoreOffline(false);
-    } catch (err) {
-      if (isFirestoreOfflineError(err)) {
-        console.warn('Firestore offline during credit deduction:', err);
-        setFirestoreOffline(true);
-        return;
-      }
-      handleFirestoreError(err, OperationType.UPDATE, userPath);
-    }
+  const deductCredit = useCallback(async (_amount: 1 | 2 = 1) => {
+    // SA AI is 100% free; no credit deduction is performed.
   }, []);
 
-  const addPaidCredits = useCallback(async (planId: 'starter' | 'pro', orderId: string) => {
-    if (!auth || !db) {
-      throw new Error('Firebase is not configured');
-    }
-    const activeUser = auth.currentUser;
-    if (!activeUser) {
-      throw new Error('Please sign in first to apply credits.');
-    }
-    const creditsToAdd = planId === 'pro' ? 100 : 30;
-    const amountUsd = planId === 'pro' ? 5 : 2;
-    const cleanOrderId = orderId.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 128) || `ord_${Date.now()}`;
-    const userPath = `users/${activeUser.uid}`;
-    const userRef = doc(db, 'users', activeUser.uid);
-    const txRef = doc(db, 'users', activeUser.uid, 'transactions', cleanOrderId);
-
-    try {
-      const batch = writeBatch(db);
-      batch.update(userRef, {
-        credits: increment(creditsToAdd),
-        isPaid: true,
-        lastOrderId: cleanOrderId,
-        updatedAt: serverTimestamp(),
-      });
-      batch.set(txRef, {
-        userId: activeUser.uid,
-        orderId: cleanOrderId,
-        planId,
-        creditsAdded: creditsToAdd,
-        amountUsd,
-        status: 'COMPLETED',
-        createdAt: serverTimestamp(),
-      });
-      await batch.commit();
-    } catch (err) {
-      handleFirestoreError(err, OperationType.WRITE, userPath);
-    }
+  const addPaidCredits = useCallback(async (_planId: 'starter' | 'pro', _orderId: string) => {
+    // Subscriptions and paid credits are disabled; SA AI is 100% free.
   }, []);
 
   const clearError = useCallback(() => {
@@ -325,7 +231,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       profile,
       credits: profile?.credits ?? 0,
-      isPaid: Boolean(profile?.isPaid),
+      isPaid: true,
       firestoreOffline,
       loading,
       authBusy,

@@ -2,8 +2,8 @@ import type { Metadata } from 'next';
 import { LegalDocumentPage } from '@/components/LegalDocumentPage';
 
 export const metadata: Metadata = {
-  title: 'Refund Policy | SA AI',
-  description: '7-day monthly subscription Refund Policy for SA AI.',
+  title: 'Free Service Notice | SA AI',
+  description: 'SA AI is 100% free with no paid subscriptions or billing.',
 };
 
 export default function RefundsPage() {

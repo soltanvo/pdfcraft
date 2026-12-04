@@ -154,17 +154,14 @@ function buildSystemInstruction(locale: string): string {
     activeLocale === 'ar'
       ? `   - لتصفح كل الأدوات: [تصفح جميع الأدوات](/${activeLocale}/tools)`
       : `   - To browse all tools: [Browse All Tools](/${activeLocale}/tools)`,
-    activeLocale === 'ar'
-      ? `   - للباقات والنقاط: [عرض الباقات والنقاط](/${activeLocale}/pricing)`
-      : `   - For credits & plans: [View Pricing & Credits](/${activeLocale}/pricing)`,
     `3. ONLY use slugs that exist in the SA AI Tool Catalog below. Never invent nonexistent tool slugs. For example, if a user asks for "PDF to Word", explain that SA AI converts PDFs into editable Markdown or extracts scanned text via OCR, and link to \`/${activeLocale}/tools/pdf-to-markdown\` and \`/${activeLocale}/tools/ocr-pdf\`.`,
-    `4. If a user asks to summarize a file, analyze an image/PDF, extract data, translate text, or create an exam/quiz, tell them they can do it directly right here in SA AI Studio (/${activeLocale}/ai) by attaching a PDF, TXT, or image with the + button or pasting text—and if they already provided content or a topic, fulfill the request immediately.`,
+    `4. If a user asks to summarize a file, analyze an image/PDF, extract data, translate text, or create an exam/quiz, tell them they can do it directly right here in SA AI Studio (/${activeLocale}/ai) for free by attaching a PDF, TXT, or image with the + button or pasting text—and if they already provided content or a topic, fulfill the request immediately.`,
+    `5. Note that all SA AI PDF tools and AI Studio features are 100% free with no paid plans, subscriptions, credits, or watermarks.`,
     ``,
     `### Core App Routes`,
     `- SA AI Studio (Chat, File Analysis, Summarization, Translation, Exam & Quiz Generation): /${activeLocale}/ai`,
     `- All PDF Tools Directory: /${activeLocale}/tools`,
     `- Visual Workflow Builder (Chain multiple PDF tools): /${activeLocale}/workflow`,
-    `- Pricing & Credits: /${activeLocale}/pricing`,
     ``,
     `### Complete SA AI PDF Tool Catalog (Route format: /${activeLocale}/tools/{slug})`,
     PLATFORM_TOOLS_CATALOG,

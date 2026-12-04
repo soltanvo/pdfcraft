@@ -24,11 +24,9 @@ import {
 } from '@/lib/tools/registry';
 import { ToolIcon } from './ToolIcon';
 import { useAppStore } from '@/lib/store/useAppStore';
-import { useAuth } from './AuthProvider';
 import {
   inspectPdfMetadata,
   processTool,
-  stampSaAiWatermark,
   type ProcessedResult,
   type ToolOptions,
 } from '@/lib/pdf/processors';
@@ -48,7 +46,6 @@ export function ToolWorkspace({
   locale: string;
 }) {
   const { theme, favorites, toggleFavorite, addRecentFile } = useAppStore();
-  const { isPaid } = useAuth();
   const isFav = favorites.includes(tool.id);
   const cat = CATEGORY_META[tool.category];
 
@@ -238,37 +235,23 @@ export function ToolWorkspace({
         setFiles([]);
         setEditorReady(false);
       } else if (data.type === 'downloadPDF' && data.data) {
-        void (async () => {
-          let bytes: Uint8Array = new Uint8Array(data.data);
-          if (!isPaid) {
-            try {
-              bytes = new Uint8Array(await stampSaAiWatermark(bytes));
-            } catch {}
-          }
-          const copy = new Uint8Array(bytes.byteLength);
-          copy.set(bytes);
-          const blob = new Blob([copy], { type: 'application/pdf' });
-          triggerDownload(blob, `${files[0]?.name.replace(/\.pdf$/i, '') || 'signed'}-signed.pdf`);
-        })();
+        const bytes: Uint8Array = new Uint8Array(data.data);
+        const copy = new Uint8Array(bytes.byteLength);
+        copy.set(bytes);
+        const blob = new Blob([copy], { type: 'application/pdf' });
+        triggerDownload(blob, `${files[0]?.name.replace(/\.pdf$/i, '') || 'signed'}-signed.pdf`);
       } else if (data.type === 'pdfData' && data.data) {
-        void (async () => {
-          let bytes: Uint8Array = new Uint8Array(data.data);
-          if (!isPaid) {
-            try {
-              bytes = new Uint8Array(await stampSaAiWatermark(bytes));
-            } catch {}
-          }
-          const copy = new Uint8Array(bytes.byteLength);
-          copy.set(bytes);
-          const blob = new Blob([copy], { type: 'application/pdf' });
-          triggerDownload(blob, `${files[0]?.name.replace(/\.pdf$/i, '') || 'form'}-filled.pdf`);
-        })();
+        const bytes: Uint8Array = new Uint8Array(data.data);
+        const copy = new Uint8Array(bytes.byteLength);
+        copy.set(bytes);
+        const blob = new Blob([copy], { type: 'application/pdf' });
+        triggerDownload(blob, `${files[0]?.name.replace(/\.pdf$/i, '') || 'form'}-filled.pdf`);
       }
     };
 
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
-  }, [files, isPaid]);
+  }, [files]);
 
   // Sync theme to direct-pdf-editor
   useEffect(() => {
@@ -366,7 +349,6 @@ export function ToolWorkspace({
         ...options,
         selectedPages,
         pageOrder,
-        applyFreemiumWatermark: !isPaid,
         onProgress: (pct, msg) => {
           setProgress(pct);
           if (msg) setStatusMsg(msg);
@@ -1422,24 +1404,10 @@ export function ToolWorkspace({
                   </p>
                 )}
                 {result.mimeType === 'application/pdf' && (
-                  <p className="text-xs mt-1 text-slate-600">
-                    {isPaid ? (
-                      locale === 'ar'
-                        ? 'حساب مدفوع: تم تصدير الملف بدون علامة مائية.'
-                        : 'Paid plan: Exported cleanly without watermark.'
-                    ) : (
-                      <>
-                        {locale === 'ar'
-                          ? 'يتضمن علامة SA AI المائية الخفيفة · '
-                          : 'Includes subtle SA AI watermark · '}
-                        <Link
-                          href={`/${locale}/pricing`}
-                          className="font-semibold text-blue-700 underline hover:text-blue-800"
-                        >
-                          {locale === 'ar' ? 'قم بالترقية لإزالتها تلقائياً' : 'Upgrade to remove'}
-                        </Link>
-                      </>
-                    )}
+                  <p className="text-xs mt-1 text-emerald-700 dark:text-emerald-300">
+                    {locale === 'ar'
+                      ? 'تم التصدير مجاناً بالكامل وبدون علامة مائية.'
+                      : '100% free export — clean PDF with no watermark.'}
                   </p>
                 )}
               </div>

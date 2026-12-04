@@ -908,7 +908,7 @@
       "uploadDescription": "Drag & drop PDF here. Fully supports encrypted PDFs with automated local decryption.",
       "uploadSuccess": "{count} page(s) • {size} MB",
       "tsaStepTitle": "1. Select Trusted TSA Authority (RFC 3161 Compliant)",
-      "tsaPrivacyHelp": "Only SHA-256 hashes are sent to the TSA servers. Full document privacy guaranteed.",
+      "tsaPrivacyHelp": "Only SHA-256 hashes are sent to the TSA servers. Document contents stay on your device.",
       "tsaSpeedFast": "Fast",
       "tsaSpeedStable": "Stable",
       "processButton": "Stamp Trusted Timestamp",

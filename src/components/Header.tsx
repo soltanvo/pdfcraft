@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { GoogleAuthProvider, signInWithRedirect } from 'firebase/auth';
-import { AlertCircle, Coins, Globe, LogIn, LogOut, Menu, User as UserIcon, X } from 'lucide-react';
+import { AlertCircle, Globe, LogIn, LogOut, Menu, User as UserIcon, X } from 'lucide-react';
 import { useState } from 'react';
 import { locales, localeConfig, type Locale } from '@/lib/i18n/config';
 import { auth } from '@/lib/firebase/config';
@@ -18,7 +18,7 @@ export function Header({ locale }: { locale: string }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
   const [signingIn, setSigningIn] = useState(false);
-  const { user, profile, credits, loading, authBusy, error, clearError, logout } = useAuth();
+  const { user, profile, loading, authBusy, error, clearError, logout } = useAuth();
 
   const isArabic = locale === 'ar';
   const busy = authBusy || signingIn;
@@ -28,7 +28,6 @@ export function Header({ locale }: { locale: string }) {
     { href: `/${locale}`, label: isArabic ? 'الرئيسية' : t('navigation.home') },
     { href: `/${locale}/tools`, label: isArabic ? 'الأدوات' : t('navigation.tools') },
     { href: `/${locale}/ai`, label: isArabic ? 'الذكاء الاصطناعي' : t('navigation.aiTools') },
-    { href: `/${locale}/pricing`, label: isArabic ? 'الباقات' : 'Pricing' },
     { href: `/${locale}/about`, label: isArabic ? 'من نحن' : t('navigation.about') },
   ];
 
@@ -118,17 +117,6 @@ export function Header({ locale }: { locale: string }) {
 
           {!loading && user ? (
             <div className="flex items-center gap-2 shrink-0">
-              <Link
-                href={`/${locale}/pricing`}
-                title={isArabic ? 'رصيد النقاط الحالي' : 'Current Credits'}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold tabular-nums hover:bg-amber-100 transition-colors"
-              >
-                <Coins className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                <span>
-                  {credits} {isArabic ? 'نقطة' : 'Credits'}
-                </span>
-              </Link>
-
               <div className="hidden sm:flex items-center gap-2 px-2 py-1 rounded-lg border border-slate-200 bg-gray-50 max-w-[170px]">
                 {profile?.photoURL || user.photoURL ? (
                   <img

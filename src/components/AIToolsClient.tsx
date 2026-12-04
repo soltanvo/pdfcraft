@@ -7,7 +7,6 @@ import {
   ArrowUp,
   ArrowUpRight,
   Check,
-  Coins,
   Copy,
   Download,
   ExternalLink,
@@ -20,10 +19,6 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { doc, getDoc } from 'firebase/firestore';
-import { useAuth } from '@/components/AuthProvider';
-import { UpgradeCreditsModal } from '@/components/UpgradeCreditsModal';
-import { db } from '@/lib/firebase/config';
 import { extractPdfTextByPage, renderPdfPageToCanvas } from '@/lib/pdf/pdfjs';
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 
@@ -296,8 +291,6 @@ function SafeMarkdownView({ content }: { content: string }) {
 export function AIToolsClient({ locale }: { locale: string }) {
   const isArabic = locale === 'ar';
   const contentDir = locale === 'ar' || locale === 'he' ? 'rtl' : 'ltr';
-  const { user, profile, credits, firestoreOffline, isPaid, signInWithGoogle, deductCredit } =
-    useAuth();
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
@@ -309,22 +302,13 @@ export function AIToolsClient({ locale }: { locale: string }) {
   const [copied, setCopied] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const [speechLang, setSpeechLang] = useState<'ar-SA' | 'en-US'>(isArabic ? 'ar-SA' : 'en-US');
-  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
-  const [upgradeCreditInfo, setUpgradeCreditInfo] = useState<{
-    available: number;
-    required: 1 | 2;
-  } | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
   const voiceBaseInputRef = useRef('');
-  const requiredCredits: 1 | 2 = attached ? 2 : 1;
-  const hasInsufficientCredits = Boolean(user && profile && credits < requiredCredits);
-  const canSend = Boolean(
-    !isLoading && !extractingFile && (input.trim() || attached || hasInsufficientCredits)
-  );
+  const canSend = Boolean(!isLoading && !extractingFile && (input.trim() || attached));
 
   useEffect(() => {
     const el = textareaRef.current;
@@ -546,62 +530,6 @@ export function AIToolsClient({ locale }: { locale: string }) {
     }
     const promptText = (customPrompt ?? input).trim();
     if (!promptText && !attached) {
-      if (hasInsufficientCredits) {
-        setUpgradeCreditInfo({ available: credits, required: requiredCredits });
-        setShowUpgradeModal(true);
-      }
-      return;
-    }
-
-    if (!user) {
-      setError(
-        isArabic
-          ? 'يرجى تسجيل الدخول بحساب Google أولاً لاستخدام المساعد الذكي.'
-          : 'Please sign in with Google first to use SA AI Studio.'
-      );
-      await signInWithGoogle();
-      return;
-    }
-
-    const requestCost: 1 | 2 = attached ? 2 : 1;
-
-    // Strictly verify live Firestore credit balance before sending (no free bypass)
-    let availableCredits: number | null = profile ? profile.credits : null;
-    if (availableCredits === null && db) {
-      try {
-        const snap = await getDoc(doc(db, 'users', user.uid));
-        if (snap.exists()) {
-          const remoteCredits = snap.data()?.credits;
-          if (typeof remoteCredits === 'number') {
-            availableCredits = remoteCredits;
-          }
-        }
-      } catch (firestoreErr) {
-        console.warn('Firestore credit verification failed:', firestoreErr);
-      }
-    }
-
-    if (availableCredits === null) {
-      setError(
-        isArabic
-          ? 'تعذر التحقق من رصيد النقاط حالياً من الخادم. يرجى التحقق من الاتصال وإعادة المحاولة.'
-          : 'Could not verify your credit balance right now. Please check your connection and try again.'
-      );
-      return;
-    }
-
-    if (availableCredits < requestCost) {
-      setUpgradeCreditInfo({ available: availableCredits, required: requestCost });
-      setShowUpgradeModal(true);
-      setError(
-        isArabic
-          ? availableCredits === 1 && requestCost === 2
-            ? 'تحليل ملف PDF أو مرفق يتطلب نقطتين (2)، ورصيدك الحالي نقطة واحدة (1) فقط.'
-            : 'انتهت نقاطك - اشحن رصيدك الآن للمتابعة.'
-          : availableCredits === 1 && requestCost === 2
-          ? 'Analyzing a PDF or attached file costs 2 credits, and you currently have 1 credit left.'
-          : 'Out of credits — top up your balance now to continue.'
-      );
       return;
     }
 
@@ -627,7 +555,6 @@ export function AIToolsClient({ locale }: { locale: string }) {
       minute: '2-digit',
     });
 
-    let aiSucceeded = false;
     let fullReply = '';
     let timedOut = false;
 
@@ -809,7 +736,6 @@ export function AIToolsClient({ locale }: { locale: string }) {
         setActiveResultId(assistantId);
       }
 
-      aiSucceeded = true;
       if (streamError) {
         setError(streamError);
       }
@@ -818,9 +744,6 @@ export function AIToolsClient({ locale }: { locale: string }) {
       if (isAbort && !timedOut) {
         // User cleared chat or navigated away; do not show error
       } else if (timedOut) {
-        if (fullReply.trim()) {
-          aiSucceeded = true;
-        }
         setError(
           isArabic
             ? 'انتهت مهلة الاتصال أثناء البث. إذا ظهر جزء من الإجابة، يمكنك طلب إكمالها برسالة قصيرة.'
@@ -839,12 +762,6 @@ export function AIToolsClient({ locale }: { locale: string }) {
         abortControllerRef.current = null;
       }
       setIsLoading(false);
-    }
-
-    if (aiSucceeded) {
-      void deductCredit(requestCost).catch((deductErr) => {
-        console.warn('Firestore credit deduction failed:', deductErr);
-      });
     }
   };
 
@@ -909,22 +826,6 @@ export function AIToolsClient({ locale }: { locale: string }) {
       y -= 16;
     }
 
-    if (!isPaid) {
-      for (const p of pdfDoc.getPages()) {
-        const { width } = p.getSize();
-        const wm = 'SA AI';
-        const w = boldFont.widthOfTextAtSize(wm, 9);
-        p.drawText(wm, {
-          x: width / 2 - w / 2,
-          y: 14,
-          size: 9,
-          font: boldFont,
-          color: rgb(0.45, 0.5, 0.58),
-          opacity: 0.4,
-        });
-      }
-    }
-
     const bytes = await pdfDoc.save();
     const copy = new Uint8Array(bytes.byteLength);
     copy.set(bytes);
@@ -957,23 +858,9 @@ export function AIToolsClient({ locale }: { locale: string }) {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            {user ? (
-              <Link
-                href={`/${locale}/pricing`}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 px-2.5 py-1 rounded-md tabular-nums hover:bg-amber-100 dark:hover:bg-amber-900/60"
-              >
-                <Coins className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-                <span>{credits}</span>
-              </Link>
-            ) : (
-              <button
-                type="button"
-                onClick={() => void signInWithGoogle()}
-                className="text-xs font-semibold text-blue-700 dark:text-blue-400 hover:underline cursor-pointer"
-              >
-                {isArabic ? 'تسجيل الدخول' : 'Sign In'}
-              </button>
-            )}
+            <span className="inline-flex items-center text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 px-2.5 py-1 rounded-md">
+              {isArabic ? 'مجاني 100%' : '100% Free'}
+            </span>
 
             {messages.length > 0 && (
               <button
@@ -1007,8 +894,13 @@ export function AIToolsClient({ locale }: { locale: string }) {
                 </p>
                 <p className="text-sm sm:text-base leading-relaxed text-slate-600 dark:text-slate-300">
                   {isArabic
-                    ? 'ارفع صورة (JPG, PNG, WebP) أو مستند (PDF, TXT) عبر زر + في الأسفل، أو اسأل عن أي أداة PDF وسيوجهك المساعد مباشرة إليها بسرعة فائقة بنموذج Gemini 2.5 Flash (1 نقطة للرسالة / 2 نقطة لتحليل PDF).'
-                    : 'Attach an image (JPG, PNG, WebP) or document (PDF, TXT) via the + button below, or ask how to use any SA AI tool for instant guidance powered by Gemini 2.5 Flash (1 credit/msg, 2 credits/PDF).'}
+                    ? 'ارفع صورة (JPG, PNG, WebP) أو مستند (PDF, TXT) عبر زر + في الأسفل، أو اسأل عن أي أداة PDF وسيوجهك المساعد مباشرة إليها بسرعة فائقة بنموذج Gemini 2.5 Flash مجاناً بالكامل دون الحاجة لنقاط أو اشتراك.'
+                    : 'Attach an image (JPG, PNG, WebP) or document (PDF, TXT) via the + button below, or ask how to use any SA AI tool for instant guidance powered by Gemini 2.5 Flash — 100% free with no credits or subscription required.'}
+                </p>
+                <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-200/70 dark:border-slate-700/70">
+                  {isArabic
+                    ? 'تنبيه: ردود الذكاء الاصطناعي استرشادية وقد تحتوي على أخطاء. تجنّب مشاركة بيانات سرية أو حساسة وتحقّق من النتائج.'
+                    : 'Notice: AI responses may contain mistakes. Avoid sharing confidential data and verify important results.'}
                 </p>
               </div>
 
@@ -1099,19 +991,6 @@ export function AIToolsClient({ locale }: { locale: string }) {
               <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
               <div className="space-y-2 flex-1">
                 <p className="font-medium leading-relaxed">{error}</p>
-                {hasInsufficientCredits && (
-                  <Link
-                    href={`/${locale}/pricing`}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-colors"
-                  >
-                    <Coins className="w-3.5 h-3.5" />
-                    <span>
-                      {isArabic
-                        ? 'انتهت نقاطك - اشحن رصيدك الآن'
-                        : 'Top up your credits now'}
-                    </span>
-                  </Link>
-                )}
               </div>
             </div>
           )}
@@ -1119,31 +998,6 @@ export function AIToolsClient({ locale }: { locale: string }) {
 
         {/* Google AI Studio-Style Composer with Animated Gradient Border */}
         <div className="px-3 pt-2.5 pb-3 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-2">
-          {hasInsufficientCredits && (
-            <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-amber-200 dark:border-amber-800/70 bg-amber-50 dark:bg-amber-950/40 text-amber-950 dark:text-amber-200 text-xs">
-              <span className="font-semibold">
-                {isArabic
-                  ? credits === 1 && requiredCredits === 2
-                    ? 'تحليل PDF يتطلب نقطتين (رصيدك: 1)'
-                    : 'انتهت نقاطك - اشحن رصيدك الآن'
-                  : credits === 1 && requiredCredits === 2
-                  ? 'PDF analysis requires 2 credits (Balance: 1)'
-                  : 'Insufficient credits — top up to continue'}
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  setUpgradeCreditInfo({ available: credits, required: requiredCredits });
-                  setShowUpgradeModal(true);
-                }}
-                className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900 dark:bg-amber-500 hover:bg-slate-800 dark:hover:bg-amber-400 text-white dark:text-slate-950 font-bold transition-colors whitespace-nowrap cursor-pointer"
-              >
-                <span>{isArabic ? 'اشحن الآن' : 'Upgrade'}</span>
-                <ArrowUpRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          )}
-
           <div
             data-active={isLoading || isListening || Boolean(attached) ? 'true' : 'false'}
             data-loading={isLoading ? 'true' : 'false'}
@@ -1319,23 +1173,15 @@ export function AIToolsClient({ locale }: { locale: string }) {
             </div>
           </div>
 
-          {/* Subtle Credit Cost & Voice Language Footer Below Input */}
+          {/* Subtle Free Platform Indicator & Voice Language Footer Below Input */}
           <div className="flex flex-wrap items-center justify-between gap-2 px-1.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">
             <div className="flex items-center gap-1.5 min-w-0">
-              <Coins className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
+              <Sparkles className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
               <span className="truncate">
                 {isArabic
-                  ? 'التكلفة: 1 نقطة للرسالة | 2 نقطة لتحليل PDF'
-                  : 'Cost: 1 credit/msg | 2 credits/PDF'}
+                  ? 'مجاني 100% · النتائج استرشادية، لا تشارك بيانات سرية'
+                  : '100% Free · Verify AI outputs & avoid sensitive data'}
               </span>
-              {attached && (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <span className="font-semibold text-amber-700 dark:text-amber-400 tabular-nums whitespace-nowrap">
-                    {isArabic ? 'هذا الإرسال: 2 نقطة' : 'This send: 2 credits'}
-                  </span>
-                </>
-              )}
             </div>
 
             <button
@@ -1470,13 +1316,6 @@ export function AIToolsClient({ locale }: { locale: string }) {
           )}
         </div>
       </section>
-      <UpgradeCreditsModal
-        isOpen={showUpgradeModal}
-        onClose={() => setShowUpgradeModal(false)}
-        locale={locale}
-        availableCredits={upgradeCreditInfo?.available ?? credits}
-        requiredCredits={upgradeCreditInfo?.required ?? requiredCredits}
-      />
     </div>
   );
 }
