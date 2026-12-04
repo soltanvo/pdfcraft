@@ -17,9 +17,8 @@ const MAX_OUTPUT_TOKENS = 8192;
 const ALLOWED_IMAGE_REGEX = /^data:(image\/(?:jpeg|jpg|png|webp));base64,([A-Za-z0-9+/=]+)$/i;
 const PRIMARY_GEMINI_MODEL = 'gemini-2.5-flash';
 const FALLBACK_GEMINI_MODELS = [
-  'gemini-3.1-flash-lite',
   'gemini-4-hydrogen',
-  'gemini-3.5-flash-lite',
+  'gemini-3.1-flash-lite',
 ] as const;
 
 const PLATFORM_TOOLS_CATALOG = TOOLS.map(
@@ -210,7 +209,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         {
           error:
-            'GEMINI_API_KEY is not configured on the server. Add GEMINI_API_KEY in environment secrets.',
+            'GEMINI_API_KEY is not configured on the server. Please check GEMINI_API_KEY in Settings > Secrets.',
         },
         { status: 500 }
       );
