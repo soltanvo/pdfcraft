@@ -13,6 +13,7 @@ import {
   getRedirectResult,
   GoogleAuthProvider,
   onAuthStateChanged,
+  signInWithPopup,
   signInWithRedirect,
   signOut,
   type User,
@@ -185,21 +186,50 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signInWithGoogle = useCallback(async (): Promise<User | null> => {
     if (!auth) {
-      setError('Firebase environment variables (NEXT_PUBLIC_FIREBASE_*) are not configured.');
+      setError('Firebase environment variables are not configured.');
       return null;
     }
     setAuthBusy(true);
     setError(null);
     const provider = new GoogleAuthProvider();
     provider.setCustomParameters({ prompt: 'select_account' });
+    const inIframe = typeof window !== 'undefined' && window.self !== window.top;
     try {
-      await signInWithRedirect(auth, provider);
-      return null;
+      const result = await signInWithPopup(auth, provider);
+      return result.user;
     } catch (err: unknown) {
+      const code = (err as { code?: string })?.code;
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+        return null;
+      }
+      if (code === 'auth/popup-blocked') {
+        if (!inIframe) {
+          try {
+            await signInWithRedirect(auth, provider);
+            return null;
+          } catch (redirectErr: unknown) {
+            const msg = redirectErr instanceof Error ? redirectErr.message : '';
+            setError(msg || 'Google sign-in redirect failed');
+            return null;
+          }
+        }
+        setError(
+          'تم حظر نافذة تسجيل الدخول المنبثقة. يرجى السماح بالنوافذ المنبثقة أو فتح الموقع في تبويب مستقل.'
+        );
+        return null;
+      }
+      if (code === 'auth/unauthorized-domain') {
+        const host = typeof window !== 'undefined' ? window.location.hostname : '';
+        setError(
+          `هذا النطاق (${host}) غير مضاف في Authorized domains داخل Firebase Authentication.`
+        );
+        return null;
+      }
       const message = err instanceof Error ? err.message : '';
-      setError(message || 'Google redirect sign-in failed');
-      setAuthBusy(false);
+      setError(message || 'Google sign-in failed');
       return null;
+    } finally {
+      setAuthBusy(false);
     }
   }, []);
 

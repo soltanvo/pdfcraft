@@ -257,10 +257,15 @@ const nextConfig = {
   },
 
   async rewrites() {
+    const authDomain =
+      process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN ||
+      (process.env.NEXT_PUBLIC_FIREBASE_API_KEY
+        ? 'as-pdf-78355.firebaseapp.com'
+        : 'root-journey-zv0ns.firebaseapp.com');
     return [
       {
         source: '/__/auth/:path*',
-        destination: 'https://as-pdf-78355.firebaseapp.com/__/auth/:path*',
+        destination: `https://${authDomain}/__/auth/:path*`,
       },
     ];
   },

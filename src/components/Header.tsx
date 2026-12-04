@@ -3,11 +3,9 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { GoogleAuthProvider, signInWithRedirect } from 'firebase/auth';
 import { AlertCircle, Globe, LogIn, LogOut, Menu, User as UserIcon, X } from 'lucide-react';
 import { useState } from 'react';
 import { locales, localeConfig, type Locale } from '@/lib/i18n/config';
-import { auth } from '@/lib/firebase/config';
 import { BrandLogo } from './BrandLogo';
 import { useAuth } from './AuthProvider';
 
@@ -16,13 +14,11 @@ export function Header({ locale }: { locale: string }) {
   const pathname = usePathname();
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [localError, setLocalError] = useState<string | null>(null);
-  const [signingIn, setSigningIn] = useState(false);
-  const { user, profile, loading, authBusy, error, clearError, logout } = useAuth();
+  const { user, profile, loading, authBusy, error, clearError, signInWithGoogle, logout } = useAuth();
 
   const isArabic = locale === 'ar';
-  const busy = authBusy || signingIn;
-  const activeError = localError || error;
+  const busy = authBusy;
+  const activeError = error;
 
   const navItems = [
     { href: `/${locale}`, label: isArabic ? 'الرئيسية' : t('navigation.home') },
@@ -42,31 +38,8 @@ export function Header({ locale }: { locale: string }) {
   };
 
   const handleDirectGoogleSignIn = async () => {
-    setLocalError(null);
     clearError();
-    setSigningIn(true);
-    const provider = new GoogleAuthProvider();
-    provider.setCustomParameters({ prompt: 'select_account' });
-    try {
-      await signInWithRedirect(auth, provider);
-    } catch (err: unknown) {
-      console.error('Google signInWithRedirect error:', err);
-      const code = (err as { code?: string })?.code;
-      const message = err instanceof Error ? err.message : '';
-      if (code === 'auth/unauthorized-domain') {
-        setLocalError(
-          isArabic
-            ? 'هذا النطاق غير مضاف في Authorized domains داخل Firebase Authentication. أضف النطاق أو استخدم النطاق الرسمي.'
-            : 'This domain is not authorized in Firebase Authentication Authorized Domains.'
-        );
-      } else {
-        setLocalError(
-          message ||
-            (isArabic ? 'تعذر بدء تسجيل الدخول بحساب Google.' : 'Google sign-in redirect failed.')
-        );
-      }
-      setSigningIn(false);
-    }
+    await signInWithGoogle();
   };
 
   return (
@@ -178,7 +151,6 @@ export function Header({ locale }: { locale: string }) {
             <button
               type="button"
               onClick={() => {
-                setLocalError(null);
                 clearError();
               }}
               aria-label="Dismiss error"

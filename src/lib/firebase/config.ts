@@ -15,6 +15,8 @@ function sanitizeEnv(value: string | undefined): string {
 }
 
 const envApiKey = sanitizeEnv(process.env.NEXT_PUBLIC_FIREBASE_API_KEY);
+const envAuthDomain = sanitizeEnv(process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN);
+const envProjectId = sanitizeEnv(process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID);
 const envStorageBucket = sanitizeEnv(process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET);
 const envMessagingSenderId = sanitizeEnv(process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID);
 const envAppId = sanitizeEnv(process.env.NEXT_PUBLIC_FIREBASE_APP_ID);
@@ -24,9 +26,10 @@ const hasEnvApiKey = Boolean(envApiKey);
 const firebaseConfig: FirebaseOptions = hasEnvApiKey
   ? {
       apiKey: envApiKey,
-      authDomain: typeof window !== 'undefined' ? window.location.host : 'sa-ai-roan.vercel.app',
-      projectId: 'as-pdf-78355',
-      storageBucket: envStorageBucket || 'as-pdf-78355.firebasestorage.app',
+      authDomain:
+        envAuthDomain || (typeof window !== 'undefined' ? window.location.host : 'sa-ai-roan.vercel.app'),
+      projectId: envProjectId || 'as-pdf-78355',
+      storageBucket: envStorageBucket || `${envProjectId || 'as-pdf-78355'}.firebasestorage.app`,
       ...(envMessagingSenderId ? { messagingSenderId: envMessagingSenderId } : {}),
       ...(envAppId ? { appId: envAppId } : {}),
     }
